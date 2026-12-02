@@ -10,6 +10,17 @@ const cartTotal = (lines: CartLine[]) => lines.reduce((s, l) => s + lineTotal(l)
 
 const clock = () => new Date().toTimeString().slice(0, 8);
 
+/**
+ * Partial payments in Pulse read as other people at the table paying their share, so the ledger
+ * does not show the demo login name on every split. Picked per attempt, never the same name twice in a row.
+ */
+const SPLIT_PAYERS = ["Budi", "Siti", "Rizky", "Dewi", "Agus"];
+const splitPayer = (draft: SimState, table: Table) => {
+  const last = table.payments?.[table.payments.length - 1]?.guest;
+  const pool = SPLIT_PAYERS.filter((n) => n !== last);
+  return pool[draft.tick % pool.length];
+};
+
 /** Append a payment to a table's ledger. */
 const record = (draft: SimState, table: Table, p: Omit<Payment, "id" | "time">) => {
   (table.payments ??= []).push({ ...p, id: `SP-${74584593 + draft.tick}-0${table.payments.length + 1}39`, time: clock() });
@@ -295,8 +306,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         record(draft, table, {
           method: "Visa",
           amount: share,
-          // the name typed on the split sheet is who paid this share
-          guest: split.name || table.guestName || draft.customer.guestName || "Guest",
+          guest: splitPayer(draft, table),
           splitType: "Custom",
         });
         table.status = "partial";
