@@ -431,13 +431,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         recalcTableBill(draft, event.tableId);
         seedPlaceholderGuest(draft, event.tableId);
         newOrderToast(draft, event.tableId);
-        if (event.tableId === draft.customer.tableId) {
-          signal(draft, {
-            device: "mobile",
-            kind: "info",
-            title: "Waiter added items to your order",
-          });
-        }
+        // no guest toast: the order list on mobile updates on its own
         break;
       }
 
