@@ -11,13 +11,14 @@ const cartTotal = (lines: CartLine[]) => lines.reduce((s, l) => s + lineTotal(l)
 const clock = () => new Date().toTimeString().slice(0, 8);
 
 /**
- * Partial payments in Pulse read as other people at the table paying their share, so the ledger
- * does not show the demo login name on every split. Picked per attempt, never the same name twice in a row.
+ * Whoever settles the rest of the bill at the Pulse terminal: another guest at the table, so the
+ * bill detail does not show the demo login name on every payment. Tick-based so replays match,
+ * and never the same name as the payment before it.
  */
-const SPLIT_PAYERS = ["Budi", "Siti", "Rizky", "Dewi", "Agus"];
-const splitPayer = (draft: SimState, table: Table) => {
+const PULSE_PAYERS = ["Budi", "Siti", "Rizky", "Dewi", "Agus"];
+const pulsePayer = (draft: SimState, table: Table) => {
   const last = table.payments?.[table.payments.length - 1]?.guest;
-  const pool = SPLIT_PAYERS.filter((n) => n !== last);
+  const pool = PULSE_PAYERS.filter((n) => n !== last);
   return pool[draft.tick % pool.length];
 };
 
@@ -306,7 +307,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         record(draft, table, {
           method: "Visa",
           amount: share,
-          guest: splitPayer(draft, table),
+          // the name typed on the split sheet is who paid this share
+          guest: split.name || table.guestName || draft.customer.guestName || "Guest",
           splitType: "Custom",
         });
         table.status = "partial";
@@ -491,7 +493,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
           record(draft, table, {
             method: event.method ?? "Cash",
             amount,
-            guest: table.guestName ?? "Guest",
+            guest: pulsePayer(draft, table),
             splitType: "Full",
             tendered: event.tendered,
           });
