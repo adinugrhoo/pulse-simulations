@@ -295,8 +295,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         record(draft, table, {
           method: "Visa",
           amount: share,
-          // the name the waiter typed when opening the table wins over the mobile login
-          guest: table.guestName ?? draft.customer.guestName ?? "Guest",
+          // the name typed on the split sheet is who paid this share
+          guest: split.name || table.guestName || draft.customer.guestName || "Guest",
           splitType: "Custom",
         });
         table.status = "partial";

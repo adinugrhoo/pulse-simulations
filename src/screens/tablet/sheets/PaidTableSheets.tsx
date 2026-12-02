@@ -270,9 +270,18 @@ export function PaymentSummarySheet({
   // itemsTotal is the grand total: split it back into items, service and GST, which add up to it
   const { items, service, gst } = breakdown(itemsTotal);
 
-  /** Split what is paid between the guests at the table, first guest taking any odd cent. */
+  /**
+   * Who paid what: the recorded payments, by the name each payer gave. Seeded tables have no
+   * records, so split what is paid between the guests at the table, first guest taking any odd cent.
+   */
   const payers = (() => {
     if (paid <= 0) return [];
+    if (table.payments?.length) {
+      const rows = table.payments.map((p) => ({ name: p.guest, amount: p.amount }));
+      const recorded = rows.reduce((s, r) => s + r.amount, 0);
+      const earlier = Math.round((paid - recorded) * 100) / 100;
+      return earlier > 0 ? [{ name: table.guestName ?? "Guest", amount: earlier }, ...rows] : rows;
+    }
     const count = Math.max(1, Math.min(table.guests ?? 1, 4));
     const base = Math.floor((paid * 100) / count) / 100;
     const names = [table.guestName ?? "Guest", ...Array.from({ length: count - 1 }, () => "Guest")];
