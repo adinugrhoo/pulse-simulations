@@ -116,8 +116,9 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         const table = tableOf(draft, draft.customer.tableId);
         if (table) {
           table.status = "occupied";
-          table.guestName = event.guestName;
-          table.guests = event.guests;
+          // keep the name the waiter typed when opening the table
+          table.guestName = table.guestName ?? event.guestName;
+          table.guests = table.guests ?? event.guests;
           table.seatedMinutes = 0;
         }
         break;
@@ -179,7 +180,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         const seated = tableOf(draft, tableId);
         if (seated && (seated.status === "allocated" || seated.status === "vacant")) {
           seated.status = "occupied";
-          seated.guestName = draft.customer.guestName ?? seated.guestName ?? "Guest";
+          seated.guestName = seated.guestName ?? draft.customer.guestName ?? "Guest";
           seated.guests = seated.guests ?? 1;
           seated.seatedMinutes = seated.seatedMinutes ?? 0;
         }
@@ -236,7 +237,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         record(draft, table, {
           method: "Visa",
           amount: Math.round((amount - (table.status === "partial" ? (table.paidBill ?? 0) : 0)) * 100) / 100,
-          guest: draft.customer.guestName ?? table.guestName ?? "Guest",
+          // the name the waiter typed when opening the table wins over the mobile login
+          guest: table.guestName ?? draft.customer.guestName ?? "Guest",
           splitType: "Full",
         });
         table.status = "billed";
@@ -293,7 +295,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         record(draft, table, {
           method: "Visa",
           amount: share,
-          guest: draft.customer.guestName ?? table.guestName ?? "Guest",
+          // the name the waiter typed when opening the table wins over the mobile login
+          guest: table.guestName ?? draft.customer.guestName ?? "Guest",
           splitType: "Custom",
         });
         table.status = "partial";
