@@ -8,7 +8,8 @@ import { PHASES, getPhase, type PaymentMode, type QrType } from "@/config/phases
 import { useSim } from "@/engine/store";
 import { cn } from "@/lib/cn";
 import { useThemeConfig } from "@/theme/hooks";
-import { useThemeChoice, type ScheduleClock } from "@/theme/store";
+import { useThemeChoice, type MobileDesign, type ScheduleClock } from "@/theme/store";
+import { mobileDesigns } from "@/config/phases/screens";
 import { GLASS, GLASS_PANEL } from "../glass";
 import { Popover, PopoverLayout } from "../header/Popover";
 import { dirtyKeys, useMenuStore } from "@/menu/store";
@@ -24,7 +25,7 @@ const QR_TYPES: Choice<QrType>[] = [
 
 const PAYMENT_MODES: Choice<PaymentMode>[] = [
   { id: "same-device", label: "Same device", description: "The bill is paid on the waiter's tablet." },
-  { id: "terminal", label: "Terminal", description: "An Adyen payment terminal takes the customer phone's place." },
+  { id: "terminal", label: "Terminal", description: "Charging with SmartPay Terminal swaps the customer phone for the Adyen terminal, and back once paid." },
 ];
 
 const SCHEDULE_CLOCKS: Choice<ScheduleClock>[] = [
@@ -171,6 +172,8 @@ export function ControlSidebar({ hidden = false }: { hidden?: boolean }) {
   const setPaymentMode = useSim((s) => s.setPaymentMode);
   const theme = useThemeConfig();
   const setTheme = useThemeChoice((s) => s.setTheme);
+  const mobileDesign = useThemeChoice((s) => s.mobileByPhase?.[phaseId] ?? "theme");
+  const setMobileDesign = useThemeChoice((s) => s.setMobileDesign);
   const clock = useThemeChoice((s) => s.scheduleClock);
   const setClock = useThemeChoice((s) => s.setScheduleClock);
 
@@ -253,6 +256,19 @@ export function ControlSidebar({ hidden = false }: { hidden?: boolean }) {
                 value={theme.id}
                 onChange={(id) => setTheme(phaseId, id)}
                 choices={phase.themes.map((t) => ({ id: t.id, label: t.label, description: t.description }))}
+              />
+              <ChoiceField<MobileDesign>
+                label="Mobile design"
+                value={mobileDesign}
+                onChange={(id) => setMobileDesign(phaseId, id)}
+                choices={[
+                  { id: "theme", label: "Follow theme", description: `The phone uses the ${theme.label} theme's screens.` },
+                  { id: "default", label: "Pulse default", description: "Pulse's own customer screens, whatever the theme." },
+                  ...mobileDesigns().map((id) => {
+                    const t = PHASES.flatMap((p) => p.themes).find((x) => x.id === id);
+                    return { id, label: t?.label ?? id, description: t?.description };
+                  }),
+                ]}
               />
             </Section>
 

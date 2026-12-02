@@ -156,6 +156,8 @@ export type Receipt = {
   amount: number;
   lines: CartLine[];
   paidAtTick: number;
+  /** Tip the guest added on the running bill; not part of `amount`. */
+  tip?: number;
 };
 
 /** How the customer chose to split the bill (Phase 2.0): what they pay now, before the platform fee. */
@@ -220,8 +222,13 @@ export type Signal = {
   kind: "info" | "success" | "alert";
   title: string;
   body?: string;
-  /** "table-open" renders the tablet's table chip + action pill instead of the plain card. */
-  variant?: "table-open";
+  /**
+   * "table-open" renders the tablet's table chip + action pill instead of the plain card.
+   * "new-order" is the same chip with the new-order chime: orange (kind "alert") for a table's
+   * first order, Pulse green (kind "success") for every order after it.
+   * "partial-paid" / "full-paid" are the mint chip with their own payment chimes.
+   */
+  variant?: "table-open" | "new-order" | "partial-paid" | "full-paid";
   tick: number;
 };
 

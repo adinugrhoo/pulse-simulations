@@ -21,10 +21,12 @@ export const TRIGGERS: { [T in SimEventType]?: Trigger<T> } = {
   "customer/scan-qr": { mobile: "login", tablet: "tables" },
   "customer/login": { mobile: "menu", tablet: "tables" },
   "customer/open-item": { mobile: "item-detail" },
-  "customer/add-to-cart": { mobile: "menu" },
+  // adding from the cart's own suggestions keeps the customer on the cart
+  "customer/add-to-cart": (_event, next) => (next.screens.mobile === "cart" ? {} : { mobile: "menu" }),
   "customer/remove-from-cart": { mobile: "cart" },
-  "customer/increment-cart-line": { mobile: "cart" },
-  "customer/decrement-cart-line": { mobile: "cart" },
+  // steppers live on the cart and on the menu rows: stay wherever the tap happened
+  "customer/increment-cart-line": {},
+  "customer/decrement-cart-line": {},
   "customer/open-cart": { mobile: "cart" },
   // the tablet stays on the floor: the table card just shows the bill growing
   "customer/submit-order": { mobile: "order-placed", tablet: "tables" },
@@ -68,7 +70,10 @@ export const TRIGGERS: { [T in SimEventType]?: Trigger<T> } = {
   // items the waiter adds never move the customer's phone; the bill page picks them up from state
   "waiter/submit-order": { tablet: "tables" },
   "waiter/set-order-status": { mobile: "order-status", tablet: "orders" },
-  "waiter/settle-bill": { mobile: "bill", tablet: "tables" },
+  // settled through Pulse: the customer's phone jumps to the fully paid receipt, but only when it is
+  // their table; anyone else's payment leaves the phone where it is
+  "waiter/settle-bill": (event, next) =>
+    event.tableId === next.customer.tableId ? { mobile: "payment-success", tablet: "tables" } : { tablet: "tables" },
   // answered from the table tag or the calls drawer, both on the floor
   "waiter/accept-call": {},
   "waiter/complete-call": {},

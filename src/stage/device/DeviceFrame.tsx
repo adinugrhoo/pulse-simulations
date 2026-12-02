@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { DeviceSpec } from "@/config/global";
 import { cn } from "@/lib/cn";
+import { IPHONE_FRAME, IPhoneBezel, type StatusBarTone } from "./IPhoneBezel";
 
 /**
  * Renders a device at its exact Figma pixel size, then scales the whole thing
@@ -14,12 +15,15 @@ export function DeviceFrame({
   children,
   className,
   style,
+  statusBarTone = "light",
 }: {
   spec: DeviceSpec;
   children: ReactNode;
   className?: string;
   /** Applied to the screen viewport; themes pass their CSS variables through here. */
   style?: CSSProperties;
+  /** iPhone frames only: the status bar's colours, to match the top of the current screen. */
+  statusBarTone?: StatusBarTone;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -28,8 +32,13 @@ export function DeviceFrame({
 
   const skin = spec.skin;
   const photo = spec.photo;
-  const outerW = skin ? skin.width : screenW + spec.bezel * 2;
-  const outerH = skin ? skin.height : spec.height + spec.bezel * 2;
+  const iphone = spec.iphone;
+  /** Room the frame takes around the screen: each side, top (the iPhone's status bar included), bottom. */
+  const frameX = iphone ? IPHONE_FRAME.x : spec.bezel;
+  const frameTop = iphone ? IPHONE_FRAME.top + iphone.statusBarHeight : spec.bezel;
+  const frameBottom = iphone ? IPHONE_FRAME.bottom : spec.bezel;
+  const outerW = skin ? skin.width : screenW + frameX * 2;
+  const outerH = skin ? skin.height : spec.height + frameTop + frameBottom;
   /** Screens keep their authored size and scale, letterboxed, into the photo's display. */
   const screenScale = skin ? skin.screen.height / spec.height : 1;
   /** Skinned screens keep their height and stretch in width to fill the display. */
@@ -43,10 +52,10 @@ export function DeviceFrame({
       // a photo bezel's side bumpers need a little air so they never touch the host edges
       const w = photo ? hostW - 64 : hostW;
       // scale by height, then stretch the screen's width so the UI fills the host
-      const minW = spec.width + spec.bezel * 2;
+      const minW = spec.width + frameX * 2;
       const next = Math.min(h / outerH, w / minW, 1);
       setScale(next);
-      setScreenW(Math.max(spec.width, Math.round(w / next - spec.bezel * 2)));
+      setScreenW(Math.max(spec.width, Math.round(w / next - frameX * 2)));
     };
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -55,7 +64,7 @@ export function DeviceFrame({
     ro.observe(el);
     fit(el.clientWidth, el.clientHeight);
     return () => ro.disconnect();
-  }, [skin, photo, spec.width, spec.bezel, outerH]);
+  }, [skin, photo, spec.width, frameX, outerH]);
 
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", className)}>
@@ -106,6 +115,19 @@ export function DeviceFrame({
             <PhotoBezel photo={photo} outerW={outerW} outerH={outerH} scale={scale} screenH={spec.height} style={style}>
               {children}
             </PhotoBezel>
+          ) : iphone ? (
+            <IPhoneBezel
+              outerW={outerW}
+              outerH={outerH}
+              scale={scale}
+              screenW={screenW}
+              screenH={spec.height}
+              statusBarHeight={iphone.statusBarHeight}
+              statusBarTone={statusBarTone}
+              style={style}
+            >
+              {children}
+            </IPhoneBezel>
           ) : (
           <div
             className="absolute top-0 left-0 origin-top-left bg-neutral-950 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-neutral-800"

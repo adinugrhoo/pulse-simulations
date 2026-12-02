@@ -26,10 +26,11 @@ export type SimEvent =
   /** A guest cancels their open call (hotkey 4 for now): it leaves the floor and the drawer. */
   | { type: "customer/dismiss-call"; tableId: string; at: number }
   | { type: "customer/request-bill" }
-  | { type: "customer/pay-bill" }
+  /** `tip`: what the guest added on the running bill, on top of what they pay. */
+  | { type: "customer/pay-bill"; tip?: number }
   | { type: "customer/start-split"; plan: SplitPlan }
   | { type: "customer/clear-split" }
-  | { type: "customer/pay-share" }
+  | { type: "customer/pay-share"; tip?: number }
   /* waiter (tablet) */
   | { type: "waiter/select-table"; tableId: string }
   | { type: "waiter/close-order-detail" }

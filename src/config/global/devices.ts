@@ -31,17 +31,25 @@ export type DeviceSpec = {
     /** `x` counts from the body's left, centre or right edge; `y` from its top (negative = above). */
     parts: { src: string; width: number; height: number; x: number; y: number; anchor: "left" | "center" | "right" }[];
   };
+  /**
+   * iPhone 14 Pro Max hardware drawn in CSS around the screen (see `IPhoneBezel`), with an iOS
+   * status bar `statusBarHeight` px tall on the glass above it. Screens keep their authored size;
+   * `bezel` and `radius` are unused.
+   */
+  iphone?: { statusBarHeight: number };
 };
 
-/** Mobile frame comes from SmartWeb Pro (375x812). Tablet frame comes from Pulse (1280x800). */
+/** Mobile screens come from SmartWeb Pro (375x812). Tablet frame comes from Pulse (1280x800). */
 export const DEVICES: Record<DeviceId, DeviceSpec> = {
   mobile: {
     id: "mobile",
     label: "Customer · Mobile",
     width: 375,
     height: 812,
-    bezel: 12,
-    radius: 44,
+    bezel: 0,
+    radius: 0,
+    // the web screens start below the status bar (Figma 1:80 is 60 tall), as in Safari
+    iphone: { statusBarHeight: 60 },
   },
   tablet: {
     id: "tablet",

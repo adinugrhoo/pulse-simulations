@@ -13,6 +13,9 @@ const ASSET = "/figma/tablet-payment";
  * Figma 3148:14809: pick how the waiter collects the bill. Online is Tap to pay on the SmartPay terminal
  * plus PayNow and GrabPay QR, offline is Cash or a manual collect. Only Tap to pay and Cash have a flow behind them.
  */
+/** PayNow / GrabPay QR buttons are next release; until then the sheet is Figma 127:35681. */
+const SHOW_WALLET_QR = false;
+
 export function CollectPaymentSheet({
   total,
   onClose,
@@ -29,7 +32,7 @@ export function CollectPaymentSheet({
   onQr?: (option: TerminalQrOption) => void;
 }) {
   return (
-    <Sheet width={460} height={676} onClose={onClose}>
+    <Sheet width={460} height={SHOW_WALLET_QR ? 676 : 552} onClose={onClose}>
       <div className="absolute top-[58px] left-[30px] flex w-[400px] items-center justify-between">
         <p className="text-2xl leading-none font-bold whitespace-nowrap text-[#fcdfa2]">Collect Payment</p>
         <CloseIcon size={42} onClick={onClose} />
@@ -59,7 +62,7 @@ export function CollectPaymentSheet({
                 <span className="flex size-5 items-end justify-center rounded-[4.762px] bg-[#ff6a00] px-[3px]">
                   <Image src={`${ASSET}/smartpay.svg`} alt="" width={14} height={12.5} className="h-[12.5px] w-[14px]" />
                 </span>
-                <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">Tap to pay</span>
+                <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">SmartPay Terminal</span>
               </span>
               <span className="flex h-5 w-[94px] items-center gap-0.5">
                 <span className="flex h-5 w-[30px] items-center justify-center rounded-[3px] bg-white px-[1.5px]">
@@ -73,24 +76,28 @@ export function CollectPaymentSheet({
                 </span>
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => onQr?.("paynow")}
-              className="flex h-[54px] w-full items-center gap-0.5 rounded-2xl border border-[#5d5d5d] bg-[#202020] px-[17px] py-px transition hover:brightness-125"
-            >
-              <span className="relative h-[18px] w-[30px] overflow-hidden">
-                <Image src={`${ASSET}/paynow.png`} alt="" width={3000} height={1417} className="absolute top-[-39.38%] left-[-69.62%] h-[182.37%] w-[234.93%] max-w-none" />
-              </span>
-              <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">PayNow QR</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onQr?.("grabpay")}
-              className="flex h-[54px] w-full items-center gap-2 rounded-2xl border border-[#5d5d5d] bg-[#202020] px-[17px] py-px transition hover:brightness-125"
-            >
-              <Image src={`${ASSET}/grabpay.png`} alt="" width={300} height={260} className="h-5 w-6 object-cover" />
-              <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">GrabPay QR</span>
-            </button>
+            {SHOW_WALLET_QR ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onQr?.("paynow")}
+                  className="flex h-[54px] w-full items-center gap-0.5 rounded-2xl border border-[#5d5d5d] bg-[#202020] px-[17px] py-px transition hover:brightness-125"
+                >
+                  <span className="relative h-[18px] w-[30px] overflow-hidden">
+                    <Image src={`${ASSET}/paynow.png`} alt="" width={3000} height={1417} className="absolute top-[-39.38%] left-[-69.62%] h-[182.37%] w-[234.93%] max-w-none" />
+                  </span>
+                  <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">PayNow QR</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onQr?.("grabpay")}
+                  className="flex h-[54px] w-full items-center gap-2 rounded-2xl border border-[#5d5d5d] bg-[#202020] px-[17px] py-px transition hover:brightness-125"
+                >
+                  <Image src={`${ASSET}/grabpay.png`} alt="" width={300} height={260} className="h-5 w-6 object-cover" />
+                  <span className="text-base leading-6 font-semibold whitespace-nowrap text-[#f0f2f7]">GrabPay QR</span>
+                </button>
+              </>
+            ) : null}
           </div>
         </div>
 
