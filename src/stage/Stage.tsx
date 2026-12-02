@@ -10,9 +10,13 @@ import { useThemeChoice } from "@/theme/store";
 import { MobileDevice } from "./device/MobileDevice";
 import { StageErrorBoundary } from "./ErrorBoundary";
 import { TabletDevice } from "./device/TabletDevice";
+import { DemoCaption } from "./demo/DemoCaption";
+import { ModeSwitch } from "./header/ModeSwitch";
 import { ScenarioBar } from "./header/ScenarioBar";
 import { ControlSidebar } from "./nav/ControlSidebar";
 import { GLASS, PROGRESSIVE_BLUR } from "./glass";
+import { PosOverlay } from "./pos/PosOverlay";
+import { ReceiptPrintPopup } from "./pos/ReceiptPrintPopup";
 
 /** Full site view: customer mobile on the left, waiter tablet on the right. */
 export function Stage() {
@@ -86,7 +90,10 @@ export function Stage() {
           chromeHidden && "pointer-events-none -translate-y-2 opacity-0",
         )}
       >
-        <ScenarioBar />
+        <div className="flex items-center gap-2">
+          <ModeSwitch />
+          <ScenarioBar />
+        </div>
       </div>
 
       <main className="flex min-h-0 flex-1 gap-6 px-6 pt-[72px] pb-6">
@@ -99,8 +106,13 @@ export function Stage() {
           <StageErrorBoundary label="Tablet">
             <TabletDevice />
           </StageErrorBoundary>
+          {/* demo mode: the caption sits under the tablet, flush with its left edge */}
+          <DemoCaption />
         </div>
       </main>
+
+      <ReceiptPrintPopup />
+      <PosOverlay />
     </div>
   );
 }

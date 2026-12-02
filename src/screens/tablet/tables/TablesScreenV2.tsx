@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { SECTIONS_CAPTION, occupancyCaption, paymentCaption, sectionCaption, showCaption } from "@/stage/demo/captions";
 import { cn } from "@/lib/cn";
 import { figtree } from "@/lib/fonts";
 import { cancelSmoothScroll, smoothScrollTo } from "@/lib/smoothScroll";
@@ -308,6 +309,8 @@ export function TablesScreenV2() {
     const node = sectionRefs.current.get(id);
     setSidebarOpen(false);
     setActiveId(id);
+    const name = SECTIONS.find((s) => s.id === id)?.name;
+    if (name) showCaption(sectionCaption(name));
     if (!el || !node) return;
     autoScrolling.current = true;
     smoothScrollTo(el, node.offsetTop - SCROLL_PAD, () => {
@@ -330,7 +333,10 @@ export function TablesScreenV2() {
     >
       {/* current section + drawer toggle */}
       <button
-        onClick={() => setSidebarOpen(true)}
+        onClick={() => {
+          setSidebarOpen(true);
+          showCaption(SECTIONS_CAPTION);
+        }}
         aria-label="Open sections"
         className="absolute top-6 left-5 z-10 flex items-center gap-1 rounded-full bg-white/10 px-3.5 py-2 transition hover:bg-white/15"
       >
@@ -342,8 +348,22 @@ export function TablesScreenV2() {
 
       {/* filters + search / history */}
       <div className="absolute top-6 right-5 z-10 flex items-center gap-3">
-        <Segmented options={OCCUPANCY} value={occupancy} onChange={setOccupancy} />
-        <Segmented options={PAYMENT} value={payment} onChange={setPayment} />
+        <Segmented
+          options={OCCUPANCY}
+          value={occupancy}
+          onChange={(o) => {
+            setOccupancy(o);
+            showCaption(occupancyCaption(o));
+          }}
+        />
+        <Segmented
+          options={PAYMENT}
+          value={payment}
+          onChange={(p) => {
+            setPayment(p);
+            showCaption(paymentCaption(p));
+          }}
+        />
         <button className="flex size-[54px] items-center justify-center rounded-full bg-white/10">
           <Image src="/figma/tablet-tables/search.svg" alt="Search" width={20} height={20} />
         </button>

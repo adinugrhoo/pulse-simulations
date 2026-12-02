@@ -290,6 +290,60 @@ body {
   animation: toast-slide 4.2s both;
 }
 
+/* new-order toast: 5s total to match the chime. 0.7s ease-in-out in, hold, 0.7s ease-in-out out */
+@keyframes toast-slide-order {
+  0% {
+    transform: translateX(calc(100% + 24px));
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  14% {
+    transform: translateX(0);
+  }
+  86% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  100% {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+
+.animate-toast-slide-order {
+  animation: toast-slide-order 5s both;
+}
+
+/* customer phone <-> payment terminal swap */
+@keyframes device-swap {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-device-swap {
+  animation: device-swap 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* demo caption: each new caption rises in softly */
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-caption-in {
+  animation: caption-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 /* open-table QR receipt (after ultramathi/receipt): dark printer, paper fed out in steps */
 .receipt-printer {
   background: linear-gradient(180deg, #262625 0%, #1d1d1c 55%, #171716 100%);
@@ -403,4 +457,16 @@ body {
 
 .animate-terminal-fab-fade-out {
   animation: terminal-fab-content 0.2s ease-in reverse both;
+}
+
+/* POS overlay: a table Pulse just seated swells once as it turns blue */
+@keyframes pos-seat {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 167, 213, 0.7); }
+  35% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(0, 167, 213, 0.35); }
+  100% { transform: scale(1); box-shadow: 0 0 0 22px rgba(0, 167, 213, 0); }
+}
+
+@keyframes pos-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }

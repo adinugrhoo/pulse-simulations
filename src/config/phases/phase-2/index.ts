@@ -7,6 +7,7 @@ import { SCENARIO } from "./scenario";
 import { theme as dark } from "./themes/dark";
 import { theme as foodpanda } from "./themes/foodpanda";
 import { theme as light } from "./themes/light";
+import { theme as swVibePro } from "./themes/sw-vibe-pro";
 
 /** Phase 2.0: sectioned floor, the waiter POS and the customer's split bill. */
 export const phase: PhaseConfig = {
@@ -19,6 +20,6 @@ export const phase: PhaseConfig = {
   seedTables: seedTablesV2,
   scenarios: { static: SCENARIO, dynamic: DYNAMIC_SCENARIO },
   menu: menu as MenuPatch,
-  themes: [dark, light, foodpanda],
+  themes: [dark, light, foodpanda, swVibePro],
   defaultTheme: "dark",
 };

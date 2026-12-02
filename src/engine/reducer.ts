@@ -40,8 +40,51 @@ const seedPlaceholderGuest = (draft: SimState, tableId: string) => {
 };
 
 const signal = (draft: SimState, s: Omit<Signal, "id" | "tick">) => {
-  draft.signals.unshift({ ...s, id: `sig-${draft.tick}`, tick: draft.tick });
+  // one event can raise several signals (tablet toast + mobile card), so ids count within the tick
+  const n = draft.signals.filter((x) => x.tick === draft.tick).length;
+  draft.signals.unshift({ ...s, id: n ? `sig-${draft.tick}-${n}` : `sig-${draft.tick}`, tick: draft.tick });
   draft.signals = draft.signals.slice(0, 12);
+};
+
+/**
+ * Figma 1802:12325: tablet toast + chime whenever an order is sent to the kitchen, from the guest
+ * or the waiter. The table's first open order says "Starting the order" (orange); every order
+ * after it says "Order updated" (Pulse green). Call after the new order is in `draft.orders`.
+ */
+const newOrderToast = (draft: SimState, tableId: string) => {
+  const table = tableOf(draft, tableId);
+  if (!table) return;
+  const open = draft.orders.filter(
+    (o) => o.tableId === tableId && o.status !== "rejected" && o.status !== "paid",
+  ).length;
+  const updated = open > 1;
+  signal(draft, {
+    device: "tablet",
+    kind: updated ? "success" : "alert",
+    variant: "new-order",
+    title: table.label,
+    body: updated ? "Order updated" : "Starting the order",
+  });
+};
+
+/**
+ * Figma 809:4346 / 1053:3550: tablet toast + chime when a table pays part of its bill, and when
+ * it is fully paid (straight away or by settling what a part-payment left).
+ */
+const paidToast = (draft: SimState, table: Table, full: boolean) => {
+  signal(draft, {
+    device: "tablet",
+    kind: "success",
+    variant: full ? "full-paid" : "partial-paid",
+    title: table.label,
+    body: full ? "Fully paid the bill" : "Partially paid the bill",
+  });
+};
+
+/** A tip from the running bill lands on the table's gratuity, which the tablet's payment summary shows. */
+const addTip = (table: Table, tip?: number) => {
+  if (!tip || tip <= 0) return;
+  table.tips = Math.round(((table.tips ?? 0) + tip) * 100) / 100;
 };
 
 /** Tablet toast plus the printing overlay for a table's QR receipt. */
@@ -130,6 +173,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         draft.customer.cart = [];
         draft.waiter.selectedOrderId = order.id;
         recalcTableBill(draft, tableId);
+        newOrderToast(draft, tableId);
         // the first order turns a scanned (allocated) table into a seated one, so its card carries the bill
         const seated = tableOf(draft, tableId);
         if (seated && (seated.status === "allocated" || seated.status === "vacant")) {
@@ -189,6 +233,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         tableOrders.forEach((o) => {
           o.status = "paid";
         });
+        paidToast(draft, table, true);
+        addTip(table, event.tip);
 
         draft.customer.lastReceipt = {
           orderId: `PAY-${draft.tick}`,
@@ -198,6 +244,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
           amount: items,
           lines: tableOrders.flatMap((o) => o.lines),
           paidAtTick: draft.tick,
+          tip: event.tip || undefined,
         };
         break;
       }
@@ -239,6 +286,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         table.balance = Math.round((grand - table.paidBill) * 100) / 100;
         table.totalBill = undefined;
         table.billRequested = false;
+        paidToast(draft, table, false);
+        addTip(table, event.tip);
 
         draft.customer.lastPartial = {
           orderId: `PAY-${draft.tick}`,
@@ -368,6 +417,7 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
         draft.waiter.pos = undefined;
         recalcTableBill(draft, event.tableId);
         seedPlaceholderGuest(draft, event.tableId);
+        newOrderToast(draft, event.tableId);
         if (event.tableId === draft.customer.tableId) {
           signal(draft, {
             device: "mobile",
@@ -393,6 +443,23 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
 
       case "waiter/settle-bill": {
         const table = tableOf(draft, event.tableId);
+        const settling = draft.orders.filter(
+          (o) => o.tableId === event.tableId && o.status !== "rejected" && o.status !== "paid",
+        );
+        // paid through Pulse on the customer's own table: their phone shows the fully paid receipt
+        // (a part-paid table included: the bill is only "fully paid" once this settles the rest)
+        if (table && event.tableId === draft.customer.tableId) {
+          draft.customer.split = undefined;
+          draft.customer.lastReceipt = {
+            orderId: `PAY-${draft.tick}`,
+            queueNumber: String(1000 + (draft.tick % 9000)),
+            tableLabel: table.label,
+            // items only: the receipt screen adds service and GST itself
+            amount: settling.reduce((sum, o) => sum + o.total, 0),
+            lines: settling.flatMap((o) => o.lines),
+            paidAtTick: draft.tick,
+          };
+        }
         draft.orders
           .filter((o) => o.tableId === event.tableId && o.status !== "rejected")
           .forEach((o) => {
@@ -412,8 +479,8 @@ export const reduce = (state: SimState, event: SimEvent): SimState =>
           table.paidBill = event.amount;
           table.totalBill = undefined;
           table.billRequested = false;
+          paidToast(draft, table, true);
         }
-        signal(draft, { device: "mobile", kind: "success", title: "Bill settled" });
         break;
       }
 

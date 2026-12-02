@@ -8,6 +8,8 @@ import { screens as foodpandaMobile } from "./themes/foodpanda/mobile/screens";
 import { screens as foodpandaTablet } from "./themes/foodpanda/tablet/screens";
 import { screens as lightMobile } from "./themes/light/mobile/screens";
 import { screens as lightTablet } from "./themes/light/tablet/screens";
+import { screens as swVibeProMobile } from "./themes/sw-vibe-pro/mobile/screens";
+import { screens as swVibeProTablet } from "./themes/sw-vibe-pro/tablet/screens";
 
 export const screens: PhaseScreens = {
   mobile: MOBILE_REGISTRY,
@@ -17,5 +19,6 @@ export const screens: PhaseScreens = {
     dark: { mobile: darkMobile, tablet: darkTablet },
     light: { mobile: lightMobile, tablet: lightTablet },
     foodpanda: { mobile: foodpandaMobile, tablet: foodpandaTablet },
+    "sw-vibe-pro": { mobile: swVibeProMobile, tablet: swVibeProTablet },
   },
 };

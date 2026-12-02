@@ -14,8 +14,26 @@ import { getTheme, type PaymentMode, type PhaseId, type QrType, type ThemeId } f
  */
 export type ScheduleClock = "live" | "unavailable" | "available";
 
+/**
+ * Which design the customer's phone shows, per phase: "theme" follows the Theme pick,
+ * "default" is the phase's own screens, any other value is a theme id whose mobile
+ * screens and tokens to borrow (e.g. "sw-vibe-pro" on top of the Dark tablet).
+ */
+export type MobileDesign = "theme" | "default" | ThemeId;
+
+/**
+ * "prototype" is free exploration: the POS overlay and the receipt-print clip never pop up on their
+ * own. "demo" is for showing the flow to an audience: both run on their triggers, and a caption under
+ * the devices says what each step is.
+ */
+export type ViewMode = "prototype" | "demo";
+
 type ThemeChoice = {
+  viewMode: ViewMode;
+  setViewMode: (mode: ViewMode) => void;
   byPhase: Record<PhaseId, ThemeId>;
+  mobileByPhase: Record<PhaseId, MobileDesign>;
+  setMobileDesign: (phaseId: PhaseId, design: MobileDesign) => void;
   scheduleClock: ScheduleClock;
   setScheduleClock: (clock: ScheduleClock) => void;
   lastPhase?: PhaseId;
@@ -30,7 +48,11 @@ type ThemeChoice = {
 export const useThemeChoice = create<ThemeChoice>()(
   persist(
     (set) => ({
+      viewMode: "prototype",
+      setViewMode: (viewMode) => set({ viewMode }),
       byPhase: {},
+      mobileByPhase: {},
+      setMobileDesign: (phaseId, design) => set((s) => ({ mobileByPhase: { ...s.mobileByPhase, [phaseId]: design } })),
       // demos show scheduled dishes blocked whatever the time; "live" is one pick away
       scheduleClock: "unavailable",
       setScheduleClock: (scheduleClock) => set({ scheduleClock }),
@@ -46,7 +68,9 @@ export const useThemeChoice = create<ThemeChoice>()(
       version: 1,
       migrate: (persisted) => ({ ...(persisted as object), scheduleClock: "unavailable" }) as ThemeChoice,
       partialize: (s) => ({
+        viewMode: s.viewMode,
         byPhase: s.byPhase,
+        mobileByPhase: s.mobileByPhase,
         scheduleClock: s.scheduleClock,
         lastPhase: s.lastPhase,
         lastQrType: s.lastQrType,
@@ -61,5 +85,8 @@ export const useThemeChoice = create<ThemeChoice>()(
 /** The phase's chosen theme id, or its default. */
 export const themeIdFor = (byPhase: Record<PhaseId, ThemeId>, phaseId: PhaseId): ThemeId =>
   getTheme(phaseId, byPhase[phaseId]).id;
+
+/** Demo mode: overlays run on their triggers and captions show. Read at fire time, outside React. */
+export const isDemoMode = () => useThemeChoice.getState().viewMode === "demo";
 
 export const activeThemeId = (phaseId: PhaseId): ThemeId => themeIdFor(useThemeChoice.getState().byPhase, phaseId);

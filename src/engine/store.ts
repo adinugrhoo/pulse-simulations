@@ -35,6 +35,8 @@ type SimActions = {
 const TERMINAL_PROCESSING_MS = 2000;
 const TERMINAL_TAP_CARD_MS = 3000;
 const TERMINAL_DONE_MS = 2200;
+/** The terminal's confirmation page holds this long before the customer phone comes back. */
+const TERMINAL_SUCCESS_MS = 3500;
 /** A customer scanning the QR with their phone takes a little longer than tapping a card. */
 const TERMINAL_QR_SCAN_MS = 4000;
 
@@ -155,8 +157,12 @@ export const useSim = create<SimState & SimActions>((set, get) => ({
       }
       setTimeout(() => get().advanceTerminal(run, "success"), TERMINAL_DONE_MS);
     } else if (to === "success" && t.screen === "done") {
-      // the confirmation page stays until the waiter taps Back to home
+      // the confirmation page holds a beat (or until Back to home), then the phone comes back
       set({ terminal: { ...t, screen: "success" } });
+      setTimeout(() => {
+        const now = get().terminal;
+        if (now.run === run && now.screen === "success") set({ terminal: { ...now, screen: "idle" } });
+      }, TERMINAL_SUCCESS_MS);
     }
   },
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { requestPosReview } from "@/stage/pos/events";
 import { useEffect, useMemo, useState } from "react";
 import { figtree } from "@/lib/fonts";
 import { cn } from "@/lib/cn";
@@ -413,6 +414,7 @@ export function OrderDetailDialogV2({
   /** A paid bill ends the order detail: straight to the floor's Close Table sheet for this table. */
   const finishPayment = () => {
     setPayStep(null);
+    requestPosReview(tableId);
     if (onPaid) onPaid(tableId);
     else close();
   };
